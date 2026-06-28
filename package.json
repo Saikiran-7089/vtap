@@ -1,0 +1,23 @@
+{
+  "name": "vtop-erp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise Grade VTOP University ERP Portal",
+  "workspaces": [
+    "apps/frontend",
+    "apps/backend",
+    "packages/database"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run dev -w apps/frontend",
+    "dev:backend": "npm run dev -w apps/backend",
+    "build:frontend": "npm run build -w apps/frontend",
+    "build:backend": "npm run build -w apps/backend",
+    "db:generate": "npm run generate -w packages/database",
+    "db:push": "npm run push -w packages/database",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

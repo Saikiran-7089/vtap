@@ -1,0 +1,223 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STUDENT
+  FACULTY
+  PARENT
+  ADMIN
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum GradeComponent {
+  MIDTERM
+  ENDTERM
+  ASSIGNMENT
+}
+
+enum PaymentStatus {
+  PAID
+  PENDING
+}
+
+enum BookIssueStatus {
+  ISSUED
+  RETURNED
+}
+
+model User {
+  id            String         @id @default(uuid())
+  username      String         @unique
+  password      String
+  email         String         @unique
+  role          Role
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  notifications Notification[]
+  student       Student?
+  faculty       Faculty?
+  parent        Parent?
+}
+
+model Student {
+  id            String         @id @default(uuid())
+  registerNo    String         @unique
+  firstName     String
+  lastName      String
+  branch        String
+  school        String
+  cgpa          Float          @default(0.0)
+  earnedCredits Int            @default(0)
+  photoUrl      String?
+  userId        String         @unique
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentorId      String?
+  mentor        Faculty?       @relation("FacultyMentor", fields: [mentorId], references: [id])
+  parentId      String?
+  parent        Parent?        @relation(fields: [parentId], references: [id])
+  enrollments   Enrollment[]
+  hostelRoom    HostelRoom?    @relation(fields: [hostelRoomId], references: [id])
+  hostelRoomId  String?        @unique
+  payments      Payment[]
+  bookIssues    BookIssue[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Faculty {
+  id            String       @id @default(uuid())
+  employeeId    String       @unique
+  name          String
+  designation   String
+  school        String
+  email         String       @unique
+  cabin         String
+  officeHours   String
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentees       Student[]    @relation("FacultyMentor")
+  sections      Section[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Parent {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  phone     String
+  userId    String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  students  Student[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Course {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  title       String
+  credits     Int
+  type        String    // PCC, BSC, ESC, UE, PEC, HSC
+  sections    Section[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Section {
+  id          String       @id @default(uuid())
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slot        String       // e.g. A1, B2, L1
+  room        String       // e.g. CB-204
+  facultyId   String
+  faculty     Faculty      @relation(fields: [facultyId], references: [id])
+  enrollments Enrollment[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Enrollment {
+  id          String       @id @default(uuid())
+  studentId   String
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sectionId   String
+  section     Section      @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  attendance  Attendance[]
+  grades      Grade[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([studentId, sectionId])
+}
+
+model Attendance {
+  id           String           @id @default(uuid())
+  enrollmentId String
+  enrollment   Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  date         DateTime
+  status       AttendanceStatus
+  createdAt    DateTime         @default(now())
+}
+
+model Grade {
+  id           String         @id @default(uuid())
+  enrollmentId String
+  enrollment   Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  component    GradeComponent
+  marksObtained Float
+  maxMarks      Float
+  gradeLetter   String?        // A, B, C, S, F
+  createdAt    DateTime       @default(now())
+}
+
+model HostelRoom {
+  id          String   @id @default(uuid())
+  hostelName  String   // e.g. MH-A, LH-B
+  roomNo      String
+  capacity    Int      @default(4)
+  student     Student?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  title       String        // e.g. Tuition Fees Fall 2026
+  amount      Float
+  dueDate     DateTime
+  status      PaymentStatus @default(PENDING)
+  studentId   String
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Book {
+  id         String      @id @default(uuid())
+  title      String
+  author     String
+  isbn       String      @unique
+  bookIssues BookIssue[]
+  createdAt  DateTime    @default(now())
+}
+
+model BookIssue {
+  id         String          @id @default(uuid())
+  bookId     String
+  book       Book            @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  issueDate  DateTime        @default(now())
+  returnDate DateTime?
+  status     BookIssueStatus @default(ISSUED)
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  date        DateTime
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  text      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
